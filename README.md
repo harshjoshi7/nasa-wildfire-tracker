@@ -10,7 +10,7 @@ centre point, convex-hull area and direction of spread.
 499 detections, 487 after dropping low confidence, grouped into **54 fires**
 (286 hotspots) plus 201 isolated noise hotspots.
 
-**[Open the live interactive map](https://stonednoob.github.io/nasa-wildfire-tracker/outputs/fires_map.html)**
+**[Open the live interactive map](https://harshjoshi7.github.io/nasa-wildfire-tracker/outputs/fires_map.html)**
 (hosted with GitHub Pages; source: [`outputs/fires_map.html`](outputs/fires_map.html)).
 
 > Learning project. Not an emergency alert tool. For real fire information use official
