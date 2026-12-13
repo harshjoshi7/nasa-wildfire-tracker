@@ -109,8 +109,47 @@ shell first (`$env:FIRMS_MAP_KEY = "..."`). Raw downloads are cached in `data/ra
 - `track_fires.py` - filtering, DBSCAN, per-day tracking, map and charts
 - `firms.py` - FIRMS download (API or public file), caching, confidence filter
 
+## Edge cases and tests
+
+- **Antimeridian:** longitudes are averaged on the circle, and hull areas are projected about that mean. Four hotspots at ±179.997° covering 0.006° × 0.005° give a 0.371 km² cluster centred on 180° (previously 22,255 km² centred on 0°). Maps draw the points in one continuous frame.
+- **Output folder (`--out`):**
+  - The top level holds the **current results**: the maps, tables and `run_info.json`, whose `files` list names them.
+  - A run writes into a private staging folder first. Only after it has fully succeeded do the current results move to `previous/` and the new ones take their place. If that swap fails part-way, everything is moved back.
+  - A run that fails or finds nothing to map leaves the current results byte-for-byte unchanged. It is recorded in `attempts/<time>_<status>/run_info.json`, and every run updates `last_attempt.json`, which says whether the results were replaced and which run they come from.
+  - Before anything is written, the run stops if:
+    - the input file is missing;
+    - the input is one of the output files, or inside `previous/` or `attempts/` (case-insensitive, relative or absolute paths);
+    - `--out` holds a file with an output name that this tool did not write.
+  - Other files in `--out` are never touched.
+- **Statuses:**
+  - `ok`
+  - Completed with nothing to map: `no_detections` (including empty, whitespace-only or header-only files), `no_usable_detections` and `no_fires`.
+  - Failed (exit code 1): `input_missing`, `input_output_collision`, `output_conflict`, `invalid_input`, `download_failed`, `export_failed`.
+- **Row checks:** a row is dropped (never repaired) and counted by reason in `invalid_reasons` if it has any of the following:
+  - a latitude or longitude that is missing, not a finite number (including NaN, ±inf, text or true/false) or out of range;
+  - an FRP that is missing, not finite or negative;
+  - an `acq_date` that is not a real `YYYY-MM-DD` date;
+  - a confidence that is not a VIIRS class (`l`/`n`/`h` in API files, `low`/`nominal`/`high` in the public files).
+- **Duplicates:** rows identical in every supplied column are copies of one record (for example the same file or day fetched twice), so only one is kept and `duplicates_removed` counts the rest. Detections of the same place from another overpass (`acq_time`), satellite or instrument differ in those columns and are kept. A file without those columns cannot tell a copy from a genuine repeat, so identical rows are treated as copies.
+- `--input FILE.csv` runs on a local FIRMS CSV without downloading.
+- Tests (local fixtures only, no key, no download):
+
+  ```powershell
+  .\.venv\Scripts\python.exe -m pip install pytest
+  .\.venv\Scripts\python.exe -m pytest -q tests
+  ```
+
 ## Limitations
 
+- **Hull areas** use a local flat projection about the cluster centre. Against the exact spherical area of square clusters:
+  - Below 0.05 % up to 60° latitude, even for 200 km clusters.
+  - At 85°: 0.13 % for 50 km clusters and 2.2 % for 200 km clusters.
+  - At 89°: 3.5 % for 50 km clusters and 85 % for 200 km clusters.
+  - Fires are usually far smaller than this, but polar or very large clusters are not reliable.
+- **Offline:** `fires_map.html` loads Leaflet and the map tiles from the internet. Without a connection it shows the static `fires_map.png` of the same run with an explanation instead of a blank page.
+- **Size:**
+  - 80,000 detections take about 2 minutes, with 1.1 GB peak memory and a 77 MB interactive map (one marker per detection).
+  - 20,000 detections take 34 s, with 420 MB peak memory and a 19 MB map.
 - Hotspots are thermal anomalies, not confirmed wildfires (agricultural burns, prescribed
   burns, industry and volcanoes also appear).
 - Satellite overpasses, clouds and smoke cause missed detections, so daily counts are noisy.
