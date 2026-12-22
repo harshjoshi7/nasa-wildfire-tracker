@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest   # the file-collision tests rely on names that ignore upper and lower case
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -r requirements.txt pytest==8.4.2
+      - name: Tests (the cached FIRMS file is not in git, so its reference run is skipped)
+        run: python -m pytest -q -rs tests
