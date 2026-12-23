@@ -161,3 +161,8 @@ shell first (`$env:FIRMS_MAP_KEY = "..."`). Raw downloads are cached in `data/ra
 NASA FIRMS (Fire Information for Resource Management System), VIIRS 375 m active fire product
 (NOAA-20, Collection 2 NRT). We acknowledge the use of data and imagery from LANCE FIRMS
 operated by NASA's Earth Science Data and Information System (ESDIS).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). It covers the code. The NASA FIRMS data and the OpenStreetMap background of the interactive
+map keep their own terms.
