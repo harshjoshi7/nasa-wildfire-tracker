@@ -171,6 +171,7 @@ def make_map(df: pd.DataFrame, overview: pd.DataFrame, path: Path):
                                 popup=folium.Popup(popup, max_width=260)).add_to(fires_layer)
     fires_layer.add_to(m)
     folium.LayerControl(collapsed=False).add_to(m)
+    m.get_root().title = f"Wildfire hotspots {df.acq_date.min()} to {df.acq_date.max()} (NASA FIRMS)"
     m.save(str(path))
     # The interactive map loads Leaflet and map tiles from the internet. Without a connection the
     # page would stay blank, so show the static map of the same run (fires_map.png) instead.

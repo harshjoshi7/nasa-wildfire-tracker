@@ -400,6 +400,15 @@ def test_neighbouring_fires_and_export_consistency(tmp_path):
     assert (out / "fires_map.png").stat().st_size > 10_000 and (out / "top5_fires.png").stat().st_size > 10_000
 
 
+def test_map_title_gives_the_dates(tmp_path):
+    out = tmp_path / "out"
+    main("--input", csv(tmp_path / "f.csv", DATELINE), "--out", out, "--area=-180,-1,180,1")
+    html = (out / "fires_map.html").read_text(encoding="utf-8")
+    days = sorted(pd.read_csv(out / "fires_summary.csv").iloc[:, 1].astype(str))
+    assert html.count("<title>") == 1 and html.index("<title>") < html.index("</head>")
+    assert days[0] in html.split("<title>")[1].split("</title>")[0]
+
+
 def test_map_has_offline_fallback_to_static_png(tmp_path):
     out = tmp_path / "out"
     main("--input", csv(tmp_path / "f.csv", DATELINE), "--out", out, "--area=-180,-1,180,1")
