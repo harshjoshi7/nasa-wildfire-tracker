@@ -407,3 +407,27 @@ def test_map_has_offline_fallback_to_static_png(tmp_path):
     assert html.count('id="offline-fallback"') == 1 and "fires_map.png" in html
     assert html.index('id="offline-fallback"') > html.index("L.map(")      # runs after the map script
     assert (out / "fires_map.png").exists()
+
+
+@pytest.mark.parametrize("failure", ["network", "http"])
+def test_failed_api_download_never_reveals_the_key(tmp_path, monkeypatch, capsys, failure):
+    key = "FAKEKEY0123456789"
+    monkeypatch.setenv("FIRMS_MAP_KEY", key)
+
+    class Page:
+        status_code = 404
+
+    def get(url, **k):
+        assert key in url
+        if failure == "network":
+            raise firms.requests.ConnectionError(f"Max retries exceeded with url: {url}")
+        Page.text = f"Not found: {url}"
+        return Page
+    monkeypatch.setattr(firms.requests, "get", get)
+    out = tmp_path / "out"
+    with pytest.raises(SystemExit, match="download_failed") as e:
+        main("--mode", "api", "--out", out)
+    printed = capsys.readouterr()
+    assert key not in str(e.value) + printed.out + printed.err
+    assert json.loads((out / tf.ATTEMPT).read_text())["status"] == "download_failed"
+    assert not [n for n, data in snapshot(out).items() if key.encode() in data]

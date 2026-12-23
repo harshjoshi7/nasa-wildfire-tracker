@@ -31,10 +31,16 @@ def parse_area(area: str):
 
 
 def _get_csv(url: str) -> pd.DataFrame:
-    r = requests.get(url, timeout=120)
+    # Never echo the URL: for the API it contains the key. Both the text of a network error and
+    # an error page from the server can include it.
+    try:
+        r = requests.get(url, timeout=120)
+    except requests.RequestException as exc:
+        raise ConnectionError(f"network error ({type(exc).__name__})") from None
     if r.status_code != 200 or "Invalid" in r.text[:200]:
-        # Never echo the URL: for the API it contains the key.
-        raise RuntimeError(f"FIRMS request failed: HTTP {r.status_code}: {r.text[:120].strip()}")
+        key = os.environ.get("FIRMS_MAP_KEY", "").strip()
+        text = r.text.replace(key, "REDACTED") if key else r.text
+        raise RuntimeError(f"FIRMS request failed: HTTP {r.status_code}: {text[:120].strip()}")
     return pd.read_csv(io.StringIO(r.text))
 
 

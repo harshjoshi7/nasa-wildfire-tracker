@@ -4,6 +4,9 @@ __pycache__/
 .env
 .env.*
 data/
+outputs/attempts/
+outputs/previous/
+outputs/last_attempt.json
 *.pt
 .ipynb_checkpoints/
 .DS_Store
